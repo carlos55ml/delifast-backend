@@ -118,7 +118,7 @@ class RepartidorServiceTest {
     @Test
     void entregadosSoloDeHoyEnMadrid() {
         OffsetDateTime hoy = OffsetDateTime.parse("2026-11-13T00:00:00+01:00");
-        when(repartos.findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByFechaAsignacionDesc(
+        when(repartos.findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByPedidoFechaCreacionAsc(
                 MARTA_ID, EstadoPedido.ENTREGADO, hoy)).thenReturn(List.of(reparto));
 
         assertThat(servicio.repartos(MARTA, EstadoPedido.ENTREGADO)).hasSize(1);

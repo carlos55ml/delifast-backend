@@ -59,18 +59,21 @@ public class RepartidorService {
         return perfil(repartidor);
     }
 
-    /** EN_REPARTO = por entregar; ENTREGADO = entregados hoy; sin estado, los dos. */
+    /**
+     * EN_REPARTO = por entregar; ENTREGADO = entregados hoy; sin estado, los dos.
+     * Por orden de llegada del pedido (el más antiguo primero).
+     */
     @Transactional(readOnly = true)
     public List<RepartoRepartidorResponse> repartos(UsuarioAutenticado usuario, EstadoPedido estado) {
         Repartidor repartidor = repartidor(usuario);
         Stream<Reparto> enReparto = estado == EstadoPedido.ENTREGADO ? Stream.empty()
-                : repartos.findByRepartidorIdAndPedidoEstadoOrderByFechaAsignacionDesc(repartidor.getId(),
+                : repartos.findByRepartidorIdAndPedidoEstadoOrderByPedidoFechaCreacionAsc(repartidor.getId(),
                         EstadoPedido.EN_REPARTO).stream();
         Stream<Reparto> entregados = estado == EstadoPedido.EN_REPARTO ? Stream.empty()
-                : repartos.findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByFechaAsignacionDesc(
+                : repartos.findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByPedidoFechaCreacionAsc(
                         repartidor.getId(), EstadoPedido.ENTREGADO, Hoy.inicio(clock)).stream();
         return Stream.concat(enReparto, entregados)
-                .sorted(Comparator.comparing(Reparto::getFechaAsignacion).reversed())
+                .sorted(Comparator.comparing((Reparto r) -> r.getPedido().getFechaCreacion()))
                 .map(RepartoRepartidorResponse::de)
                 .toList();
     }

@@ -20,11 +20,11 @@ public interface RepartoRepository extends JpaRepository<Reparto, Long> {
     // ---- Vista del repartidor (RF-23..RF-26) ----
 
     @EntityGraph(attributePaths = {"pedido", "pedido.cliente"})
-    List<Reparto> findByRepartidorIdAndPedidoEstadoOrderByFechaAsignacionDesc(UUID repartidorId,
+    List<Reparto> findByRepartidorIdAndPedidoEstadoOrderByPedidoFechaCreacionAsc(UUID repartidorId,
                                                                              dev.carlosmoran.delifast.domain.EstadoPedido estado);
 
     @EntityGraph(attributePaths = {"pedido", "pedido.cliente"})
-    List<Reparto> findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByFechaAsignacionDesc(
+    List<Reparto> findByRepartidorIdAndPedidoEstadoAndFechaEntregaGreaterThanEqualOrderByPedidoFechaCreacionAsc(
             UUID repartidorId, dev.carlosmoran.delifast.domain.EstadoPedido estado, java.time.OffsetDateTime desde);
 
     @EntityGraph(attributePaths = {"pedido", "pedido.cliente"})
