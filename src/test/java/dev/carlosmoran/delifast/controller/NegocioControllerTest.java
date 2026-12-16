@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.carlosmoran.delifast.domain.EstadoPedido;
 import dev.carlosmoran.delifast.domain.MetodoPago;
+import dev.carlosmoran.delifast.domain.OrigenPedido;
 import dev.carlosmoran.delifast.dto.LocalidadResponse;
 import dev.carlosmoran.delifast.dto.negocio.DatosMiNegocioRequest;
 import dev.carlosmoran.delifast.dto.negocio.FranjaHorarioDto;
@@ -53,8 +54,8 @@ class NegocioControllerTest {
     private static final UUID MARTA = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
 
     private static final PedidoNegocioResponse PEDIDO = new PedidoNegocioResponse(43L, "DF-001043",
-            EstadoPedido.EN_PREPARACION, OffsetDateTime.parse("2026-11-13T12:00:00Z"),
-            new PedidoNegocioResponse.Cliente("Antonio Pérez"), "Av. de la Constitución 8 · Osuna", "612345678",
+            EstadoPedido.EN_PREPARACION, OrigenPedido.APP, OffsetDateTime.parse("2026-11-13T12:00:00Z"),
+            new PedidoNegocioResponse.Cliente("Antonio Pérez"), null, "Av. de la Constitución 8 · Osuna", "612345678",
             MetodoPago.EFECTIVO, null,
             List.of(new PedidoNegocioResponse.Linea("Menú DeliFast", new BigDecimal("8.50"), 2, new BigDecimal("17.00"))),
             new BigDecimal("17.00"), new BigDecimal("1.50"), new BigDecimal("18.50"), 25, null, null,
@@ -176,6 +177,37 @@ class NegocioControllerTest {
                 .andExpect(jsonPath("$[0].reparto").isEmpty())
                 .andExpect(jsonPath("$[0].historial[0].estadoAnterior").isEmpty())
                 .andExpect(jsonPath("$[0].historial[1].autor").value("Lola"));
+    }
+
+    @Test
+    void crearPedidoPorTelefono() throws Exception {
+        when(pedidos.crear(eq(GESTOR), any())).thenReturn(PEDIDO);
+
+        mvc.perform(post("/negocio/pedidos").with(gestor(7)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombreCliente":"Laura Gómez","telefono":"611 222 333","calle":"C/ Sevilla 14",
+                                 "codigoPostal":"41640","metodoPago":"TARJETA","lineas":[{"productoId":5,"cantidad":2}]}"""))
+                .andExpect(status().isCreated())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Location", "/negocio/pedidos/43"))
+                .andExpect(jsonPath("$.codigo").value("DF-001043"));
+    }
+
+    @Test
+    void crearPedidoPorTelefonoValidaLosDatos() throws Exception {
+        mvc.perform(post("/negocio/pedidos").with(gestor(7)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombreCliente":" ","telefono":"611 222 333","calle":"C/ Sevilla 14",
+                                 "codigoPostal":"4164","metodoPago":"TARJETA","lineas":[]}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.length()").value(3));
+        verifyNoInteractions(pedidos);
+    }
+
+    @Test
+    void crearPedidoPorTelefonoSoloNegocio() throws Exception {
+        mvc.perform(post("/negocio/pedidos").with(cliente()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -8,6 +8,7 @@ import dev.carlosmoran.delifast.dto.negocio.CambioAbiertoRequest;
 import dev.carlosmoran.delifast.dto.negocio.DatosMiNegocioRequest;
 import dev.carlosmoran.delifast.dto.negocio.FranjaHorarioDto;
 import dev.carlosmoran.delifast.dto.negocio.MiNegocioResponse;
+import dev.carlosmoran.delifast.dto.negocio.NuevoPedidoNegocioRequest;
 import dev.carlosmoran.delifast.dto.negocio.PedidoNegocioResponse;
 import dev.carlosmoran.delifast.dto.negocio.RechazarPedidoRequest;
 import dev.carlosmoran.delifast.security.UsuarioAutenticado;
@@ -15,8 +16,10 @@ import dev.carlosmoran.delifast.service.MiNegocioService;
 import dev.carlosmoran.delifast.service.PedidoNegocioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import java.net.URI;
 import java.util.List;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Panel del negocio: pedidos (N01, N02, N08) y configuración (N07). Solo rol NEGOCIO (SecurityConfig) y siempre sobre el
+ * Panel del negocio: pedidos (N01, N02, N08, N09) y configuración (N07). Solo rol NEGOCIO (SecurityConfig) y siempre sobre el
  * negocio del claim negocio_id.
  */
 @RestController
@@ -78,6 +81,14 @@ public class NegocioController {
     public List<PedidoNegocioResponse> pedidos(@AuthenticationPrincipal Jwt jwt,
                                                @RequestParam(required = false) List<EstadoPedido> estado) {
         return pedidos.listar(UsuarioAutenticado.desde(jwt), estado);
+    }
+
+    @Operation(operationId = "crearPedidoNegocio", summary = "Crear un pedido por teléfono o en mostrador, sin cuenta de cliente (N09, RF-32)", tags = "Negocio · Pedidos")
+    @PostMapping("/negocio/pedidos")
+    public ResponseEntity<PedidoNegocioResponse> crearPedido(@AuthenticationPrincipal Jwt jwt,
+                                                             @Valid @RequestBody NuevoPedidoNegocioRequest datos) {
+        PedidoNegocioResponse creado = pedidos.crear(UsuarioAutenticado.desde(jwt), datos);
+        return ResponseEntity.created(URI.create("/negocio/pedidos/" + creado.id())).body(creado);
     }
 
     @Operation(operationId = "obtenerPedidoNegocio", summary = "Detalle de un pedido con su historial de estados (N02, RF-16)", tags = "Negocio · Pedidos")

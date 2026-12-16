@@ -109,7 +109,7 @@ class IncidenciaNegocioControllerTest {
     void estadisticas() throws Exception {
         when(estadisticas.calcular(GESTOR, Periodo.SEMANA, LocalDate.of(2026, 11, 13))).thenReturn(
                 new EstadisticasNegocioResponse(Periodo.SEMANA, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15),
-                        10, 8, new BigDecimal("150.00"), new BigDecimal("120.00"), 31, null,
+                        10, 3, 8, new BigDecimal("150.00"), new BigDecimal("120.00"), 31, null,
                         new EstadisticasNegocioResponse.Incidencias(2, 1, 1),
                         List.of(new EstadisticasNegocioResponse.Tramo("Lun", 3)),
                         List.of(new EstadisticasNegocioResponse.ProductoVendido("Clásica", 12))));

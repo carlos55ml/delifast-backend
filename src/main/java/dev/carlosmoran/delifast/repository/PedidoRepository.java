@@ -59,6 +59,16 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<OffsetDateTime> fechasDePedidos(@Param("negocioId") Long negocioId, @Param("desde") OffsetDateTime desde,
                                          @Param("hasta") OffsetDateTime hasta);
 
+    /** Cuántos de los pedidos que cuentan los creó el propio negocio (RF-32, etiqueta "Teléfono"). */
+    @Query("""
+            select count(p) from Pedido p
+            where p.negocio.id = :negocioId and p.fechaCreacion >= :desde and p.fechaCreacion < :hasta
+              and p.origen = dev.carlosmoran.delifast.domain.OrigenPedido.NEGOCIO
+              and p.estado not in (dev.carlosmoran.delifast.domain.EstadoPedido.RECHAZADO,
+                                   dev.carlosmoran.delifast.domain.EstadoPedido.CANCELADO)""")
+    long contarPedidosDelNegocio(@Param("negocioId") Long negocioId, @Param("desde") OffsetDateTime desde,
+                                 @Param("hasta") OffsetDateTime hasta);
+
     @Query("""
             select coalesce(sum(p.total), 0) from Pedido p
             where p.negocio.id = :negocioId and p.fechaCreacion >= :desde and p.fechaCreacion < :hasta

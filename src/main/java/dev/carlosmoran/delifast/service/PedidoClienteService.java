@@ -4,7 +4,6 @@ import dev.carlosmoran.delifast.domain.Cliente;
 import dev.carlosmoran.delifast.domain.Direccion;
 import dev.carlosmoran.delifast.domain.Negocio;
 import dev.carlosmoran.delifast.domain.Pedido;
-import dev.carlosmoran.delifast.domain.Producto;
 import dev.carlosmoran.delifast.dto.cliente.NuevoPedidoRequest;
 import dev.carlosmoran.delifast.dto.cliente.PedidoClienteResponse;
 import dev.carlosmoran.delifast.exception.RecursoNoEncontradoException;
@@ -16,11 +15,7 @@ import dev.carlosmoran.delifast.repository.ProductoRepository;
 import dev.carlosmoran.delifast.repository.UsuarioRepository;
 import dev.carlosmoran.delifast.security.UsuarioAutenticado;
 import java.time.Clock;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class PedidoClienteService {
-
-    private static final int MAXIMO_UNIDADES = 50;
 
     private final PedidoRepository pedidos;
     private final NegocioRepository negocios;
@@ -87,40 +80,10 @@ public class PedidoClienteService {
         Pedido pedido = new Pedido(cliente, negocio, datos.metodoPago(), textoEntrega(direccion), cliente.getTelefono());
         pedido.setPosicionEntrega(direccion.getLatitud(), direccion.getLongitud());
         pedido.setNota(datos.nota() == null || datos.nota().isBlank() ? null : datos.nota().trim());
-        Map<Long, Integer> unidades = unidadesPorProducto(datos);
-        Map<Long, Producto> encontrados = productos.findAllById(unidades.keySet()).stream()
-                .collect(Collectors.toMap(Producto::getId, Function.identity()));
-        unidades.forEach((productoId, cantidad) -> {
-            Producto producto = encontrados.get(productoId);
-            if (producto == null || !producto.isActivo()
-                    || !producto.getCategoria().getNegocio().getId().equals(negocio.getId())) {
-                throw new ReglaNegocioException("El producto " + productoId + " no está en la carta de " + negocio.getNombre());
-            }
-            if (!producto.isDisponible()) {
-                throw new ReglaNegocioException(producto.getNombre() + " está agotado");
-            }
-            pedido.anadirLinea(producto, cantidad);
-        });
-        pedido.calcularTotal();
-        if (pedido.getSubtotal().compareTo(negocio.getPedidoMinimo()) < 0) {
-            throw new ReglaNegocioException("El pedido mínimo de " + negocio.getNombre() + " es de "
-                    + negocio.getPedidoMinimo().toPlainString() + " €");
-        }
+        CestaPedido.rellenar(pedido, negocio, datos.lineas(), productos);
         pedido.registrarCreacion(cliente);
         // saveAndFlush para que la base de datos asigne el código y la fecha (@Generated).
         return PedidoClienteResponse.de(pedidos.saveAndFlush(pedido));
-    }
-
-    /** Suma las líneas repetidas del mismo producto, conservando el orden. */
-    private static Map<Long, Integer> unidadesPorProducto(NuevoPedidoRequest datos) {
-        Map<Long, Integer> unidades = new LinkedHashMap<>();
-        datos.lineas().forEach(l -> unidades.merge(l.productoId(), l.cantidad(), Integer::sum));
-        unidades.forEach((id, n) -> {
-            if (n > MAXIMO_UNIDADES) {
-                throw new ReglaNegocioException("No se pueden pedir más de " + MAXIMO_UNIDADES + " unidades de un producto");
-            }
-        });
-        return unidades;
     }
 
     /** Igual que la app: "calle, CP Localidad" y las indicaciones si las hay. */

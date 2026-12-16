@@ -7,7 +7,7 @@ info:
     Autenticación: botón **Authorize** con el access token de Supabase Auth (`Authorization: Bearer <JWT>`). El rol sale del claim `user_rol`.
 
     Errores en `application/problem+json` (RFC 9457): 400 validación (con `errores` = ["campo: mensaje"]), 401 sin token, 403 rol o cuenta sin permiso, 404 no existe (o es de otro negocio/cliente), 409 conflicto, 422 regla de negocio, 502 fallo de Supabase.
-  version: 0.8.0
+  version: 0.9.0
 servers:
 - url: http://localhost:8080
   description: Desarrollo local
@@ -823,6 +823,80 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problema"
+  /negocio/pedidos:
+    get:
+      tags:
+      - Negocio · Pedidos
+      summary: "Pedidos del negocio (tablero N01, RF-14)"
+      operationId: listarPedidosNegocio
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - EN_REPARTO
+            - ENTREGADO
+            - RECHAZADO
+            - CANCELADO
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PedidoNegocioResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+    post:
+      tags:
+      - Negocio · Pedidos
+      summary: "Crear un pedido por teléfono o en mostrador, sin cuenta de cliente\
+        \ (N09, RF-32)"
+      operationId: crearPedidoNegocio
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoPedidoNegocioRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoNegocioResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
   /negocio/empleados:
     get:
       tags:
@@ -1494,49 +1568,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartaClienteResponse"
       security: []
-  /negocio/pedidos:
-    get:
-      tags:
-      - Negocio · Pedidos
-      summary: "Pedidos del negocio (tablero N01, RF-14)"
-      operationId: listarPedidosNegocio
-      parameters:
-      - name: estado
-        in: query
-        required: false
-        schema:
-          type: array
-          items:
-            type: string
-            enum:
-            - RECIBIDO
-            - EN_PREPARACION
-            - LISTO
-            - EN_REPARTO
-            - ENTREGADO
-            - RECHAZADO
-            - CANCELADO
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PedidoNegocioResponse"
-        "401":
-          description: Falta el token o no es válido
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problema"
-        "403":
-          description: El rol o la cuenta no permiten la operación
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problema"
   /negocio/pedidos/{id}:
     get:
       tags:
@@ -2231,6 +2262,11 @@ components:
           format: int64
         codigo:
           type: string
+        origen:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
         cliente:
           $ref: "#/components/schemas/RepartoRepartidorCliente"
         direccionEntrega:
@@ -2502,11 +2538,18 @@ components:
           - ENTREGADO
           - RECHAZADO
           - CANCELADO
+        origen:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
         fechaCreacion:
           type: string
           format: date-time
         cliente:
           $ref: "#/components/schemas/PedidoNegocioCliente"
+        creadoPor:
+          type: string
         direccionEntrega:
           type: string
         telefonoContacto:
@@ -2576,6 +2619,51 @@ components:
       required:
       - email
       - nombre
+    NuevoPedidoNegocioRequest:
+      type: object
+      properties:
+        nombreCliente:
+          type: string
+          maxLength: 100
+          minLength: 0
+        telefono:
+          type: string
+          maxLength: 20
+          minLength: 0
+          pattern: "^[0-9+ ]{9,20}$"
+        calle:
+          type: string
+          maxLength: 200
+          minLength: 0
+        codigoPostal:
+          type: string
+          pattern: "^\\d{5}$"
+        indicaciones:
+          type: string
+          maxLength: 200
+          minLength: 0
+        metodoPago:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+        nota:
+          type: string
+          maxLength: 500
+          minLength: 0
+        lineas:
+          type: array
+          items:
+            $ref: "#/components/schemas/NuevoPedidoLinea"
+          maxItems: 50
+          minItems: 0
+      required:
+      - calle
+      - codigoPostal
+      - lineas
+      - metodoPago
+      - nombreCliente
+      - telefono
     RespuestaIncidenciaRequest:
       type: object
       properties:
@@ -2791,6 +2879,9 @@ components:
           type: string
           format: date
         pedidos:
+          type: integer
+          format: int64
+        pedidosDelNegocio:
           type: integer
           format: int64
         pedidosAnterior:

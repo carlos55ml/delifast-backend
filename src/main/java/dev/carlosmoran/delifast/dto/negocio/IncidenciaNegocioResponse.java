@@ -43,6 +43,6 @@ public record IncidenciaNegocioResponse(
         return new IncidenciaNegocioResponse(i.getId(), i.getTipo(), i.getEstado(), i.getOrigen(), i.getDescripcion(),
                 i.getRespuesta(), i.getFechaCreacion(), i.getFechaResolucion(), new Autor(i.getAutor().getNombre()),
                 new PedidoRef(p.getId(), p.getCodigo(), p.getTotal(), p.getMetodoPago(),
-                        new Cliente(p.getCliente().getNombre(), p.getTelefonoContacto())));
+                        new Cliente(p.nombreParaMostrar(), p.getTelefonoContacto())));
     }
 }

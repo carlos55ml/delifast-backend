@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.carlosmoran.delifast.domain.EstadoPedido;
 import dev.carlosmoran.delifast.domain.MetodoPago;
+import dev.carlosmoran.delifast.domain.OrigenPedido;
 import dev.carlosmoran.delifast.domain.Rol;
 import dev.carlosmoran.delifast.dto.repartidor.RepartoRepartidorResponse;
 import dev.carlosmoran.delifast.exception.ConflictoException;
@@ -35,7 +36,7 @@ class RepartidorControllerTest {
     private static final UsuarioAutenticado MARTA = new UsuarioAutenticado(REPARTIDOR_ID, Rol.REPARTIDOR, 7L, false);
     private static final RepartoRepartidorResponse REPARTO = new RepartoRepartidorResponse(30L, EstadoPedido.EN_REPARTO,
             OffsetDateTime.parse("2026-11-13T12:00:00Z"), null, null,
-            new RepartoRepartidorResponse.PedidoRef(50L, "DF-001050", new RepartoRepartidorResponse.Cliente("Juan"),
+            new RepartoRepartidorResponse.PedidoRef(50L, "DF-001050", OrigenPedido.APP, new RepartoRepartidorResponse.Cliente("Juan"),
                     "C/ Carrera 12, 41640 Osuna", null, null, "612345678", MetodoPago.TARJETA, null, List.of(),
                     new BigDecimal("17.00"), new BigDecimal("1.50"), new BigDecimal("18.50")));
 

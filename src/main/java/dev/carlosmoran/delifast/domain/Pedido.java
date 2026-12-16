@@ -24,8 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pedido de un cliente a un negocio. Dirección, teléfono, gastos de envío y
- * precios de las líneas son copias: el pedido no cambia si luego cambian.
+ * Pedido a un negocio. Lo hace un cliente desde la app (origen APP) o lo crea el propio negocio
+ * por teléfono o en mostrador, sin cuenta de cliente (origen NEGOCIO, RF-32). Dirección, teléfono,
+ * gastos de envío y precios de las líneas son copias: el pedido no cambia si luego cambian.
  */
 @Entity
 @Table(name = "pedidos")
@@ -40,8 +41,9 @@ public class Pedido {
     @Column(nullable = false, unique = true, insertable = false, updatable = false)
     private String codigo;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
+    /** Nulo en los pedidos creados por el negocio. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -51,6 +53,19 @@ public class Pedido {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoPedido estado = EstadoPedido.RECIBIDO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private OrigenPedido origen = OrigenPedido.APP;
+
+    /** Gestor que creó el pedido (solo origen NEGOCIO). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "creado_por")
+    private Usuario creadoPor;
+
+    /** Nombre que dio el cliente por teléfono (solo origen NEGOCIO). */
+    @Column(name = "nombre_cliente")
+    private String nombreCliente;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "metodo_pago", nullable = false)
@@ -114,6 +129,20 @@ public class Pedido {
         this.gastosEnvio = negocio.getGastosEnvio();
     }
 
+    /**
+     * Pedido creado por el negocio (RF-32): sin cliente, con el nombre y el teléfono que dio por
+     * teléfono o en mostrador. Lo crea un gestor, así que empieza ya EN_PREPARACION.
+     */
+    public static Pedido delNegocio(Negocio negocio, GestorNegocio creador, String nombreCliente,
+                                    String telefonoContacto, String direccionEntrega, MetodoPago metodoPago) {
+        Pedido pedido = new Pedido(null, negocio, metodoPago, direccionEntrega, telefonoContacto);
+        pedido.origen = OrigenPedido.NEGOCIO;
+        pedido.creadoPor = creador;
+        pedido.nombreCliente = nombreCliente;
+        pedido.estado = EstadoPedido.EN_PREPARACION;
+        return pedido;
+    }
+
     public void anadirLinea(Producto producto, int cantidad) {
         lineas.add(new LineaPedido(this, producto, cantidad));
     }
@@ -128,7 +157,7 @@ public class Pedido {
 
     /** Primer registro del historial, al crear el pedido (estado anterior nulo). */
     public void registrarCreacion(Usuario autor) {
-        historial.add(new CambioEstado(this, autor, null, EstadoPedido.RECIBIDO));
+        historial.add(new CambioEstado(this, autor, null, estado));
     }
 
     /** Cambia el estado y deja constancia en el historial. Las reglas de transición van en el servicio. */
@@ -153,6 +182,17 @@ public class Pedido {
     public String getCodigo() { return codigo; }
 
     public Cliente getCliente() { return cliente; }
+
+    public OrigenPedido getOrigen() { return origen; }
+
+    public Usuario getCreadoPor() { return creadoPor; }
+
+    public String getNombreCliente() { return nombreCliente; }
+
+    /** Nombre que se enseña al negocio y al repartidor: el del cliente o el que dio por teléfono. */
+    public String nombreParaMostrar() {
+        return cliente != null ? cliente.getNombre() : nombreCliente;
+    }
 
     public Negocio getNegocio() { return negocio; }
 

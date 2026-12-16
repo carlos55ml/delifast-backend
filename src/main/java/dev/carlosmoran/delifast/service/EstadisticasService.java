@@ -103,7 +103,8 @@ public class EstadisticasService {
 
         return new EstadisticasNegocioResponse(
                 periodo, actual.desde(), actual.hasta(),
-                fechas.size(), pedidosAnterior,
+                fechas.size(), pedidos.contarPedidosDelNegocio(negocioId, actual.inicio(), actual.fin()),
+                pedidosAnterior,
                 dinero(pedidos.facturacion(negocioId, actual.inicio(), actual.fin())),
                 dinero(pedidos.facturacion(negocioId, anterior.inicio(), anterior.fin())),
                 minutos(pedidos.minutosMediosEntrega(negocioId, actual.inicio(), actual.fin())),

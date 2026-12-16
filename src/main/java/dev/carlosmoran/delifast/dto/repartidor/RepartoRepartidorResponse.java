@@ -3,6 +3,7 @@ package dev.carlosmoran.delifast.dto.repartidor;
 import io.swagger.v3.oas.annotations.media.Schema;
 import dev.carlosmoran.delifast.domain.EstadoPedido;
 import dev.carlosmoran.delifast.domain.MetodoPago;
+import dev.carlosmoran.delifast.domain.OrigenPedido;
 import dev.carlosmoran.delifast.domain.Pedido;
 import dev.carlosmoran.delifast.domain.Reparto;
 import dev.carlosmoran.delifast.dto.negocio.PedidoNegocioResponse;
@@ -10,7 +11,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** Reparto tal como lo ve su repartidor (R01, R02, R05). */
+/** Reparto tal como lo ve su repartidor (R01, R02, R05; R07 si el pedido lo creó el negocio). */
 public record RepartoRepartidorResponse(
         Long id,
         EstadoPedido estado,
@@ -26,7 +27,7 @@ public record RepartoRepartidorResponse(
 
     @Schema(name = "RepartoRepartidorPedidoRef")
 
-    public record PedidoRef(Long id, String codigo, Cliente cliente, String direccionEntrega, Double latitud,
+    public record PedidoRef(Long id, String codigo, OrigenPedido origen, Cliente cliente, String direccionEntrega, Double latitud,
                             Double longitud, String telefonoContacto, MetodoPago metodoPago, String nota,
                             List<PedidoNegocioResponse.Linea> lineas, BigDecimal subtotal, BigDecimal gastosEnvio,
                             BigDecimal total) {
@@ -36,7 +37,7 @@ public record RepartoRepartidorResponse(
         Pedido p = r.getPedido();
         return new RepartoRepartidorResponse(r.getId(), p.getEstado(), r.getFechaAsignacion(), r.getFechaEntrega(),
                 r.getMetodoCobro(),
-                new PedidoRef(p.getId(), p.getCodigo(), new Cliente(p.getCliente().getNombre()), p.getDireccionEntrega(),
+                new PedidoRef(p.getId(), p.getCodigo(), p.getOrigen(), new Cliente(p.nombreParaMostrar()), p.getDireccionEntrega(),
                         p.getLatitudEntrega(), p.getLongitudEntrega(), p.getTelefonoContacto(), p.getMetodoPago(),
                         p.getNota(),
                         p.getLineas().stream()

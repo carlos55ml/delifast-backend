@@ -17,16 +17,26 @@ import dev.carlosmoran.delifast.domain.Negocio;
 import dev.carlosmoran.delifast.domain.Pedido;
 import dev.carlosmoran.delifast.domain.Repartidor;
 import dev.carlosmoran.delifast.domain.Rol;
+import dev.carlosmoran.delifast.domain.Categoria;
+import dev.carlosmoran.delifast.domain.OrigenPedido;
+import dev.carlosmoran.delifast.domain.Producto;
+import dev.carlosmoran.delifast.dto.cliente.NuevoPedidoRequest;
+import dev.carlosmoran.delifast.dto.negocio.NuevoPedidoNegocioRequest;
 import dev.carlosmoran.delifast.dto.negocio.PedidoNegocioResponse;
 import dev.carlosmoran.delifast.exception.ConflictoException;
 import dev.carlosmoran.delifast.exception.RecursoNoEncontradoException;
 import dev.carlosmoran.delifast.exception.ReglaNegocioException;
 import dev.carlosmoran.delifast.repository.NegocioRepository;
 import dev.carlosmoran.delifast.repository.PedidoRepository;
+import dev.carlosmoran.delifast.repository.ProductoRepository;
 import dev.carlosmoran.delifast.repository.RepartidorRepository;
 import dev.carlosmoran.delifast.repository.RepartoRepository;
 import dev.carlosmoran.delifast.repository.UsuarioRepository;
 import dev.carlosmoran.delifast.security.UsuarioAutenticado;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,8 +56,10 @@ class PedidoNegocioServiceTest {
     private final RepartidorRepository repartidores = mock(RepartidorRepository.class);
     private final RepartoRepository repartos = mock(RepartoRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
+    private final ProductoRepository productos = mock(ProductoRepository.class);
     private final PedidoNegocioService servicio = new PedidoNegocioService(new NegocioActual(negocios), pedidos,
-            repartidores, repartos, usuarios);
+            repartidores, repartos, usuarios, productos,
+            Clock.fixed(Instant.parse("2026-11-13T12:00:00Z"), ZoneId.of("UTC")));
 
     private Negocio sirena;
     private Pedido pedido;
@@ -206,5 +218,68 @@ class PedidoNegocioServiceTest {
         UsuarioAutenticado sinNegocio = new UsuarioAutenticado(GESTOR_ID, Rol.NEGOCIO, null, false);
 
         assertThatThrownBy(() -> servicio.listar(sinNegocio, null)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    // ---- Pedidos por teléfono (RF-32) ----
+
+    private NuevoPedidoNegocioRequest porTelefono(int unidades) {
+        sirena.setAbiertoManual(true);
+        sirena.setGastosEnvio(new BigDecimal("1.50"));
+        sirena.setPedidoMinimo(new BigDecimal("10.00"));
+        Producto clasica = new Producto(new Categoria(sirena, "Hamburguesas", 0), "Clásica", new BigDecimal("6.50"));
+        ReflectionTestUtils.setField(clasica, "id", 5L);
+        when(productos.findAllById(any())).thenReturn(List.of(clasica));
+        when(pedidos.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(usuarios.findById(GESTOR_ID)).thenReturn(Optional.of(lola));
+        return new NuevoPedidoNegocioRequest(" Laura Gómez ", "611 222 333", "C/ Sevilla 14", "41640", "Portal 2",
+                MetodoPago.TARJETA, " ", List.of(new NuevoPedidoRequest.Linea(5L, unidades)));
+    }
+
+    @Test
+    void crearPorTelefonoEmpiezaEnPreparacionSinCliente() {
+        PedidoNegocioResponse r = servicio.crear(GESTOR, porTelefono(2));
+
+        assertThat(r.origen()).isEqualTo(OrigenPedido.NEGOCIO);
+        assertThat(r.estado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+        assertThat(r.cliente().nombre()).isEqualTo("Laura Gómez");
+        assertThat(r.creadoPor()).isEqualTo("Lola");
+        assertThat(r.telefonoContacto()).isEqualTo("611 222 333");
+        assertThat(r.direccionEntrega()).isEqualTo("C/ Sevilla 14, 41640 Osuna (Portal 2)");
+        assertThat(r.nota()).isNull();
+        assertThat(r.total()).isEqualByComparingTo("14.50");
+        assertThat(r.historial()).singleElement().satisfies(c -> {
+            assertThat(c.estadoAnterior()).isNull();
+            assertThat(c.estadoNuevo()).isEqualTo(EstadoPedido.EN_PREPARACION);
+            assertThat(c.autor()).isEqualTo("Lola");
+        });
+    }
+
+    @Test
+    void crearPorTelefonoAplicaElPedidoMinimo() {
+        NuevoPedidoNegocioRequest datos = porTelefono(1);
+
+        assertThatThrownBy(() -> servicio.crear(GESTOR, datos))
+                .isInstanceOf(ReglaNegocioException.class).hasMessageContaining("mínimo");
+        verify(pedidos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void crearPorTelefonoConElNegocioCerrado() {
+        NuevoPedidoNegocioRequest datos = porTelefono(2);
+        sirena.setAbiertoManual(false);
+
+        assertThatThrownBy(() -> servicio.crear(GESTOR, datos)).hasMessageContaining("cerrado");
+        verify(pedidos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unPedidoPorTelefonoNoSePuedeRechazar() {
+        Pedido telefono = Pedido.delNegocio(sirena, lola, "Laura", "611222333", "C/ Sevilla 14", MetodoPago.EFECTIVO);
+        ReflectionTestUtils.setField(telefono, "codigo", "DF-001046");
+        when(pedidos.bloquear(46L, 7L)).thenReturn(Optional.of(telefono));
+
+        assertThatThrownBy(() -> servicio.rechazar(GESTOR, 46L, "No"))
+                .isInstanceOf(ConflictoException.class);
+        assertThat(telefono.puedeCancelarse()).isFalse();
     }
 }

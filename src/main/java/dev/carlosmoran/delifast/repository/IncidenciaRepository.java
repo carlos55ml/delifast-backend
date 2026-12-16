@@ -29,7 +29,7 @@ public interface IncidenciaRepository extends JpaRepository<Incidencia, Long> {
             select i from Incidencia i
             join fetch i.autor
             join fetch i.pedido p
-            join fetch p.cliente
+            left join fetch p.cliente
             where p.negocio.id = :negocioId and i.estado in :estados
             order by i.fechaCreacion desc""")
     List<Incidencia> buscarDeNegocio(@Param("negocioId") Long negocioId,

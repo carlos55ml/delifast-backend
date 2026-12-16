@@ -11,6 +11,8 @@ public record EstadisticasNegocioResponse(
         LocalDate desde,
         LocalDate hasta,
         long pedidos,
+        /** De ellos, los creados por el propio negocio (por teléfono o en mostrador, RF-32). */
+        long pedidosDelNegocio,
         long pedidosAnterior,
         BigDecimal facturacion,
         BigDecimal facturacionAnterior,
