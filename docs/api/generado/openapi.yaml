@@ -7,7 +7,7 @@ info:
     Autenticación: botón **Authorize** con el access token de Supabase Auth (`Authorization: Bearer <JWT>`). El rol sale del claim `user_rol`.
 
     Errores en `application/problem+json` (RFC 9457): 400 validación (con `errores` = ["campo: mensaje"]), 401 sin token, 403 rol o cuenta sin permiso, 404 no existe (o es de otro negocio/cliente), 409 conflicto, 422 regla de negocio, 502 fallo de Supabase.
-  version: 0.9.0
+  version: 0.10.1
 servers:
 - url: http://localhost:8080
   description: Desarrollo local
@@ -23,6 +23,7 @@ tags:
 - name: Negocio · Equipo
 - name: Negocio · Incidencias
 - name: Negocio · Estadísticas
+- name: Negocio · Histórico
 - name: Repartidor
 - name: Cliente · Negocios
 - name: Cliente · Direcciones
@@ -1639,6 +1640,275 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problema"
+  /negocio/historico:
+    get:
+      tags:
+      - Negocio · Histórico
+      summary: Histórico de pedidos del negocio con filtros y paginación
+      operationId: listarHistoricoNegocio
+      parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - EN_REPARTO
+            - ENTREGADO
+            - RECHAZADO
+            - CANCELADO
+      - name: origen
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
+      - name: metodoPago
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+      - name: repartidorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: texto
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: soloAceptados
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: pagina
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: tamano
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      - name: orden
+        in: query
+        required: false
+        schema:
+          type: string
+          default: FECHA_DESC
+          enum:
+          - FECHA_DESC
+          - FECHA_ASC
+          - TOTAL_DESC
+          - TOTAL_ASC
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaPedidosResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /negocio/historico/{id}:
+    get:
+      tags:
+      - Negocio · Histórico
+      summary: Detalle de un pedido del histórico con cambios de estado e incidencias
+      operationId: obtenerPedidoHistoricoNegocio
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoHistoricoDetalleResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /negocio/historico/exportar:
+    get:
+      tags:
+      - Negocio · Histórico
+      summary: Exportar el histórico del negocio a CSV o xlsx
+      operationId: exportarHistoricoNegocio
+      parameters:
+      - name: formato
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - CSV
+          - XLSX
+      - name: modo
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PEDIDO
+          enum:
+          - PEDIDO
+          - PRODUCTO
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - EN_REPARTO
+            - ENTREGADO
+            - RECHAZADO
+            - CANCELADO
+      - name: origen
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
+      - name: metodoPago
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+      - name: repartidorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: texto
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: soloAceptados
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: orden
+        in: query
+        required: false
+        schema:
+          type: string
+          default: FECHA_DESC
+          enum:
+          - FECHA_DESC
+          - FECHA_ASC
+          - TOTAL_DESC
+          - TOTAL_ASC
+      responses:
+        "200":
+          description: Fichero para descargar
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
   /negocio/estadisticas:
     get:
       tags:
@@ -1761,6 +2031,299 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ResumenAdminResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /admin/pedidos:
+    get:
+      tags:
+      - Administración
+      summary: Histórico global de pedidos con filtros y paginación
+      operationId: listarPedidosAdmin
+      parameters:
+      - name: negocioId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: localidadId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - EN_REPARTO
+            - ENTREGADO
+            - RECHAZADO
+            - CANCELADO
+      - name: origen
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
+      - name: metodoPago
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+      - name: repartidorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: texto
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: soloAceptados
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: pagina
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: tamano
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      - name: orden
+        in: query
+        required: false
+        schema:
+          type: string
+          default: FECHA_DESC
+          enum:
+          - FECHA_DESC
+          - FECHA_ASC
+          - TOTAL_DESC
+          - TOTAL_ASC
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaPedidosResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /admin/pedidos/{id}:
+    get:
+      tags:
+      - Administración
+      summary: "Detalle de cualquier pedido con su negocio, cambios de estado e incidencias"
+      operationId: obtenerPedidoAdmin
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoHistoricoDetalleResponse"
+        "401":
+          description: Falta el token o no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "403":
+          description: El rol o la cuenta no permiten la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /admin/pedidos/exportar:
+    get:
+      tags:
+      - Administración
+      summary: Exportar el histórico global a CSV o xlsx
+      operationId: exportarPedidosAdmin
+      parameters:
+      - name: formato
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - CSV
+          - XLSX
+      - name: modo
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PEDIDO
+          enum:
+          - PEDIDO
+          - PRODUCTO
+      - name: negocioId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: localidadId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - EN_REPARTO
+            - ENTREGADO
+            - RECHAZADO
+            - CANCELADO
+      - name: origen
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
+      - name: metodoPago
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+      - name: repartidorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: texto
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: soloAceptados
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: orden
+        in: query
+        required: false
+        schema:
+          type: string
+          default: FECHA_DESC
+          enum:
+          - FECHA_DESC
+          - FECHA_ASC
+          - TOTAL_DESC
+          - TOTAL_ASC
+      responses:
+        "200":
+          description: Fichero para descargar
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
         "401":
           description: Falta el token o no es válido
           content:
@@ -2659,7 +3222,6 @@ components:
           minItems: 0
       required:
       - calle
-      - codigoPostal
       - lineas
       - metodoPago
       - nombreCliente
@@ -2843,6 +3405,167 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CartaClienteCategoriaCliente"
+    PaginaPedidosResponse:
+      type: object
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: "#/components/schemas/PedidoHistoricoResponse"
+        pagina:
+          type: integer
+          format: int32
+        tamano:
+          type: integer
+          format: int32
+        totalElementos:
+          type: integer
+          format: int64
+        totalPaginas:
+          type: integer
+          format: int32
+        resumen:
+          $ref: "#/components/schemas/ResumenHistorico"
+    PedidoHistoricoNegocio:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        localidad:
+          type: string
+    PedidoHistoricoResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        fechaCreacion:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum:
+          - RECIBIDO
+          - EN_PREPARACION
+          - LISTO
+          - EN_REPARTO
+          - ENTREGADO
+          - RECHAZADO
+          - CANCELADO
+        origen:
+          type: string
+          enum:
+          - APP
+          - NEGOCIO
+        negocio:
+          $ref: "#/components/schemas/PedidoHistoricoNegocio"
+        cliente:
+          type: string
+        telefonoContacto:
+          type: string
+        metodoPago:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+        unidades:
+          type: integer
+          format: int32
+        total:
+          type: number
+        repartidor:
+          type: string
+        fechaEntrega:
+          type: string
+          format: date-time
+    ResumenHistorico:
+      type: object
+      properties:
+        pedidos:
+          type: integer
+          format: int64
+        pedidosApp:
+          type: integer
+          format: int64
+        pedidosNegocio:
+          type: integer
+          format: int64
+        entregados:
+          type: integer
+          format: int64
+        facturado:
+          type: number
+        ticketMedio:
+          type: number
+        canceladosRechazados:
+          type: integer
+          format: int64
+    PedidoHistoricoDetalleIncidencia:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tipo:
+          type: string
+          enum:
+          - FALTA_PRODUCTO
+          - RETRASO
+          - PRODUCTO_MAL_ESTADO
+          - CLIENTE_AUSENTE
+          - DIRECCION_INCORRECTA
+          - OTRA
+        estado:
+          type: string
+          enum:
+          - ABIERTA
+          - RESPONDIDA
+          - RESUELTA
+        origen:
+          type: string
+          enum:
+          - CLIENTE
+          - REPARTIDOR
+        descripcion:
+          type: string
+        respuesta:
+          type: string
+        autor:
+          type: string
+        fechaCreacion:
+          type: string
+          format: date-time
+        fechaResolucion:
+          type: string
+          format: date-time
+    PedidoHistoricoDetalleNegocio:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        localidad:
+          type: string
+        telefono:
+          type: string
+    PedidoHistoricoDetalleResponse:
+      type: object
+      properties:
+        negocio:
+          $ref: "#/components/schemas/PedidoHistoricoDetalleNegocio"
+        pedido:
+          $ref: "#/components/schemas/PedidoNegocioResponse"
+        incidencias:
+          type: array
+          items:
+            $ref: "#/components/schemas/PedidoHistoricoDetalleIncidencia"
     EstadisticasNegocioIncidencias:
       type: object
       properties:

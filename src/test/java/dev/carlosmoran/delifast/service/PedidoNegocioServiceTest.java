@@ -236,6 +236,15 @@ class PedidoNegocioServiceTest {
     }
 
     @Test
+    void crearPorTelefonoSinCodigoPostalUsaSoloLaLocalidad() {
+        NuevoPedidoNegocioRequest base = porTelefono(2);
+        NuevoPedidoNegocioRequest sinCp = new NuevoPedidoNegocioRequest(base.nombreCliente(), base.telefono(),
+                base.calle(), null, null, base.metodoPago(), null, base.lineas());
+
+        assertThat(servicio.crear(GESTOR, sinCp).direccionEntrega()).isEqualTo("C/ Sevilla 14, Osuna");
+    }
+
+    @Test
     void crearPorTelefonoEmpiezaEnPreparacionSinCliente() {
         PedidoNegocioResponse r = servicio.crear(GESTOR, porTelefono(2));
 

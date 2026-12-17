@@ -82,9 +82,10 @@ public class PedidoNegocioService {
         return PedidoNegocioResponse.de(pedidos.saveAndFlush(pedido));
     }
 
-    /** Mismo formato que los pedidos de la app: "calle, CP Localidad (indicaciones)". */
+    /** Mismo formato que los pedidos de la app: "calle, CP Localidad (indicaciones)"; sin CP si no llega. */
     static String textoEntrega(NuevoPedidoNegocioRequest datos, Negocio negocio) {
-        String texto = datos.calle().trim() + ", " + datos.codigoPostal() + " " + negocio.getLocalidad().getNombre();
+        String cp = datos.codigoPostal() == null || datos.codigoPostal().isBlank() ? "" : datos.codigoPostal() + " ";
+        String texto = datos.calle().trim() + ", " + cp + negocio.getLocalidad().getNombre();
         return datos.indicaciones() == null || datos.indicaciones().isBlank()
                 ? texto : texto + " (" + datos.indicaciones().trim() + ")";
     }

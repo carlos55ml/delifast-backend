@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    public static final String VERSION = "0.9.0";
+    public static final String VERSION = "0.10.1";
     private static final String BEARER = "bearerAuth";
 
     /** Rutas públicas: sin candado en Swagger UI (SecurityConfig las deja pasar sin token). */
@@ -36,7 +36,7 @@ public class OpenApiConfig {
     private static final List<String> ETIQUETAS = List.of(
             "Perfil", "Localidades", "Administración",
             "Negocio · Pedidos", "Negocio · Carta", "Negocio · Configuración", "Negocio · Equipo",
-            "Negocio · Incidencias", "Negocio · Estadísticas",
+            "Negocio · Incidencias", "Negocio · Estadísticas", "Negocio · Histórico",
             "Repartidor",
             "Cliente · Negocios", "Cliente · Direcciones", "Cliente · Pedidos");
 

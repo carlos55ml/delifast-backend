@@ -53,6 +53,10 @@ public interface IncidenciaRepository extends JpaRepository<Incidencia, Long> {
                                                @Param("desde") OffsetDateTime desde,
                                                @Param("hasta") OffsetDateTime hasta);
 
+    /** Incidencias de un pedido con su autor, de la más antigua a la más reciente (detalle del histórico). */
+    @Query("select i from Incidencia i left join fetch i.autor where i.pedido.id = :pedidoId order by i.fechaCreacion")
+    List<Incidencia> dePedido(@Param("pedidoId") Long pedidoId);
+
     long countByEstadoIn(Collection<EstadoIncidencia> estados);
 
     long countByEstadoInAndFechaCreacionGreaterThanEqual(Collection<EstadoIncidencia> estados, OffsetDateTime desde);

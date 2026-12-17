@@ -7,13 +7,34 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+public interface PedidoRepository extends JpaRepository<Pedido, Long>, JpaSpecificationExecutor<Pedido>, ResumenPedidos {
+
+    // ---- Histórico (negocio y administración), filtros en PedidoSpecs ----
+
+    /** Página del histórico con lo que enseña cada fila en la misma consulta (líneas por lotes). */
+    @Override
+    @EntityGraph(attributePaths = {"cliente", "negocio", "negocio.localidad", "reparto", "reparto.repartidor"})
+    Page<Pedido> findAll(Specification<Pedido> filtro, Pageable pagina);
+
+    /** Todos los pedidos del filtro, para exportarlos. */
+    @Override
+    @EntityGraph(attributePaths = {"cliente", "negocio", "negocio.localidad", "reparto", "reparto.repartidor"})
+    List<Pedido> findAll(Specification<Pedido> filtro, Sort orden);
+
+    /** Detalle de cualquier pedido para la administración. */
+    @EntityGraph(attributePaths = {"cliente", "negocio", "negocio.localidad"})
+    Optional<Pedido> findConNegocioById(Long id);
 
     /** Número de pedidos creados desde un momento, agrupados por negocio. */
     interface PedidosPorNegocio {
