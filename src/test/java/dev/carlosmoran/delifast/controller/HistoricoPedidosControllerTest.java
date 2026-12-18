@@ -53,7 +53,7 @@ class HistoricoPedidosControllerTest {
                     new PedidoHistoricoResponse.NegocioRef(7L, "Heladería La Sirena", "Osuna"),
                     "Antonio", "612345678", MetodoPago.EFECTIVO, 3, new BigDecimal("12.50"), "Marta",
                     OffsetDateTime.parse("2026-12-01T12:45:00Z"))),
-            0, 20, 1, 1, new ResumenHistorico(1, 1, 0, 1, new BigDecimal("12.50"), new BigDecimal("12.50"), 0));
+            0, 20, 1, 1, new ResumenHistorico(1, 1, 0, 1, new BigDecimal("12.50"), BigDecimal.ZERO, new BigDecimal("12.50"), new BigDecimal("12.50"), 0));
 
     @Autowired
     MockMvc mvc;
@@ -78,6 +78,7 @@ class HistoricoPedidosControllerTest {
                 .andExpect(jsonPath("$.contenido[0].unidades").value(3))
                 .andExpect(jsonPath("$.totalElementos").value(1))
                 .andExpect(jsonPath("$.resumen.facturado").value(12.5))
+                .andExpect(jsonPath("$.resumen.facturadoTarjeta").value(12.5))
                 .andExpect(jsonPath("$.resumen.pedidosNegocio").value(0));
     }
 

@@ -72,7 +72,7 @@ class HistoricoPedidosServiceTest {
     void paginaConResumenYOrdenPorDefecto() {
         when(pedidos.findAll(any(Specification.class), any(Pageable.class)))
                 .thenAnswer(i -> new PageImpl<Pedido>(List.of(), i.getArgument(1), 45));
-        when(pedidos.resumir(any())).thenReturn(new ResumenHistorico(45, 40, 5, 38, new BigDecimal("812.30"), new BigDecimal("21.38"), 3));
+        when(pedidos.resumir(any())).thenReturn(new ResumenHistorico(45, 40, 5, 38, new BigDecimal("812.30"), new BigDecimal("500.00"), new BigDecimal("312.30"), new BigDecimal("21.38"), 3));
 
         var pagina = servicio.buscarDelNegocio(GESTOR, SIN_FILTROS, 2, 20, OrdenHistorico.FECHA_DESC);
 

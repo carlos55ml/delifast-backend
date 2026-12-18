@@ -7,10 +7,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Alta de un negocio con la cuenta de su dueño (POST /admin/negocios). */
+/**
+ * Alta de un negocio con la cuenta de su dueño (POST /admin/negocios). La localidad va como
+ * texto: si no existe todavía (mismo nombre y provincia), se da de alta con el negocio.
+ */
 public record AltaNegocioRequest(
         @NotBlank @Size(max = 100) String nombre,
-        @NotNull Long localidadId,
+        @NotBlank @Size(max = 100) String localidad,
+        @NotBlank @Size(max = 100) String provincia,
         @NotBlank @Size(max = 200) String direccion,
         @NotBlank @Size(min = 9, max = 20) String telefono,
         @NotNull @Valid Dueno dueno) {
@@ -23,6 +27,6 @@ public record AltaNegocioRequest(
     }
 
     public DatosNegocioRequest datos() {
-        return new DatosNegocioRequest(nombre, localidadId, direccion, telefono);
+        return new DatosNegocioRequest(nombre, localidad, provincia, direccion, telefono);
     }
 }

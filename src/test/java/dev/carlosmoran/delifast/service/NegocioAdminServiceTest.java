@@ -17,7 +17,6 @@ import dev.carlosmoran.delifast.domain.Rol;
 import dev.carlosmoran.delifast.dto.admin.AltaNegocioRequest;
 import dev.carlosmoran.delifast.dto.admin.NegocioAdminResponse;
 import dev.carlosmoran.delifast.exception.ConflictoException;
-import dev.carlosmoran.delifast.exception.ReglaNegocioException;
 import dev.carlosmoran.delifast.repository.GestorNegocioRepository;
 import dev.carlosmoran.delifast.repository.LocalidadRepository;
 import dev.carlosmoran.delifast.repository.NegocioRepository;
@@ -54,7 +53,7 @@ class NegocioAdminServiceTest {
     private NegocioAdminService servicio;
     private final Localidad osuna = new Localidad("Osuna", "Sevilla");
 
-    private final AltaNegocioRequest alta = new AltaNegocioRequest(" Heladería La Sirena ", 1L, "C/ San Pedro 5",
+    private final AltaNegocioRequest alta = new AltaNegocioRequest(" Heladería La Sirena ", "osuna", " Sevilla ", "C/ San Pedro 5",
             "955 821 456", new AltaNegocioRequest.Dueno("Lola Sánchez", "Lola@LaSirena.es "));
 
     @BeforeEach
@@ -64,7 +63,7 @@ class NegocioAdminServiceTest {
         servicio = new NegocioAdminService(negocios, localidades, gestores, repartidores, usuarios, pedidos,
                 authAdmin, tx, clock);
         ReflectionTestUtils.setField(osuna, "id", 1L);
-        when(localidades.findById(1L)).thenReturn(Optional.of(osuna));
+        when(localidades.findFirstByNombreIgnoreCaseAndProvinciaIgnoreCase("osuna", "Sevilla")).thenReturn(Optional.of(osuna));
     }
 
     private void guardadoConId(long id) {
@@ -112,11 +111,32 @@ class NegocioAdminServiceTest {
     }
 
     @Test
-    void localidadInexistenteEsReglaDeNegocio() {
-        AltaNegocioRequest otra = new AltaNegocioRequest("Bar", 99L, "C/ A", "955000000", alta.dueno());
+    void altaUsaLaLocalidadExistenteSinCrearOtra() {
+        guardadoConId(7L);
+        when(authAdmin.invitar(any())).thenReturn(DUENO_ID);
 
-        assertThatThrownBy(() -> servicio.alta(otra)).isInstanceOf(ReglaNegocioException.class);
-        verifyNoInteractions(authAdmin);
+        NegocioAdminResponse creado = servicio.alta(alta);
+
+        assertThat(creado.localidad().id()).isEqualTo(1L);
+        verify(localidades, never()).save(any());
+    }
+
+    @Test
+    void localidadNuevaSeCreaConElNegocio() {
+        guardadoConId(7L);
+        when(authAdmin.invitar(any())).thenReturn(DUENO_ID);
+        when(localidades.findFirstByNombreIgnoreCaseAndProvinciaIgnoreCase("Puebla de Cazalla", "Sevilla"))
+                .thenReturn(Optional.empty());
+        when(localidades.save(any(Localidad.class))).thenAnswer(inv -> inv.getArgument(0));
+        AltaNegocioRequest otra = new AltaNegocioRequest("Bar", "  Puebla   de Cazalla ", "Sevilla", "C/ A", "955000000", alta.dueno());
+
+        NegocioAdminResponse creado = servicio.alta(otra);
+
+        ArgumentCaptor<Localidad> nueva = ArgumentCaptor.forClass(Localidad.class);
+        verify(localidades).save(nueva.capture());
+        assertThat(nueva.getValue().getNombre()).isEqualTo("Puebla de Cazalla");
+        assertThat(nueva.getValue().getProvincia()).isEqualTo("Sevilla");
+        assertThat(creado.localidad().nombre()).isEqualTo("Puebla de Cazalla");
     }
 
     @Test

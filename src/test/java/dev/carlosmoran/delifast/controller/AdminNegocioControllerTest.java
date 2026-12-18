@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class AdminNegocioControllerTest {
 
     private static final String ALTA = """
-            {"nombre":"Heladería La Sirena","localidadId":1,"direccion":"C/ San Pedro 5",
+            {"nombre":"Heladería La Sirena","localidad":"Osuna","provincia":"Sevilla","direccion":"C/ San Pedro 5",
              "telefono":"955 821 456","dueno":{"nombre":"Lola Sánchez","email":"lola@lasirena.es"}}""";
 
     private static final NegocioAdminResponse SIRENA = new NegocioAdminResponse(7L, "Heladería La Sirena",
@@ -106,7 +106,7 @@ class AdminNegocioControllerTest {
     @Test
     void altaValidaLosCamposConFormatoCampoMensaje() throws Exception {
         String mal = """
-                {"nombre":"","localidadId":1,"direccion":"C/ San Pedro 5","telefono":"123",
+                {"nombre":"","localidad":"Osuna","provincia":"Sevilla","direccion":"C/ San Pedro 5","telefono":"123",
                  "dueno":{"nombre":"Lola","email":"no-es-un-email"}}""";
 
         mvc.perform(post("/admin/negocios").with(admin()).contentType(MediaType.APPLICATION_JSON).content(mal))
@@ -125,7 +125,7 @@ class AdminNegocioControllerTest {
 
         mvc.perform(put("/admin/negocios/99").with(admin()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nombre":"Bar","localidadId":1,"direccion":"C/ A","telefono":"955000000"}"""))
+                                {"nombre":"Bar","localidad":"Osuna","provincia":"Sevilla","direccion":"C/ A","telefono":"955000000"}"""))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }

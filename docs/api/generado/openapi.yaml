@@ -7,7 +7,7 @@ info:
     Autenticación: botón **Authorize** con el access token de Supabase Auth (`Authorization: Bearer <JWT>`). El rol sale del claim `user_rol`.
 
     Errores en `application/problem+json` (RFC 9457): 400 validación (con `errores` = ["campo: mensaje"]), 401 sin token, 403 rol o cuenta sin permiso, 404 no existe (o es de otro negocio/cliente), 409 conflicto, 422 regla de negocio, 502 fallo de Supabase.
-  version: 0.10.1
+  version: 0.11.0
 servers:
 - url: http://localhost:8080
   description: Desarrollo local
@@ -2651,9 +2651,14 @@ components:
           type: string
           maxLength: 100
           minLength: 0
-        localidadId:
-          type: integer
-          format: int64
+        localidad:
+          type: string
+          maxLength: 100
+          minLength: 0
+        provincia:
+          type: string
+          maxLength: 100
+          minLength: 0
         direccion:
           type: string
           maxLength: 200
@@ -2664,8 +2669,9 @@ components:
           minLength: 9
       required:
       - direccion
-      - localidadId
+      - localidad
       - nombre
+      - provincia
       - telefono
     NegocioAdminDueno:
       type: object
@@ -3265,9 +3271,14 @@ components:
           type: string
           maxLength: 100
           minLength: 0
-        localidadId:
-          type: integer
-          format: int64
+        localidad:
+          type: string
+          maxLength: 100
+          minLength: 0
+        provincia:
+          type: string
+          maxLength: 100
+          minLength: 0
         direccion:
           type: string
           maxLength: 200
@@ -3281,8 +3292,9 @@ components:
       required:
       - direccion
       - dueno
-      - localidadId
+      - localidad
       - nombre
+      - provincia
       - telefono
     DisponibleRequest:
       type: object
@@ -3499,6 +3511,10 @@ components:
           type: integer
           format: int64
         facturado:
+          type: number
+        facturadoEfectivo:
+          type: number
+        facturadoTarjeta:
           type: number
         ticketMedio:
           type: number

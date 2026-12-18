@@ -1,6 +1,7 @@
 package dev.carlosmoran.delifast.repository;
 
 import dev.carlosmoran.delifast.domain.EstadoPedido;
+import dev.carlosmoran.delifast.domain.MetodoPago;
 import dev.carlosmoran.delifast.domain.OrigenPedido;
 import dev.carlosmoran.delifast.domain.Pedido;
 import dev.carlosmoran.delifast.dto.historico.ResumenHistorico;
@@ -34,20 +35,32 @@ class ResumenPedidosImpl implements ResumenPedidos {
                 contarSi(cb, cb.equal(pedido.get("origen"), OrigenPedido.APP)),
                 contarSi(cb, cb.equal(pedido.get("origen"), OrigenPedido.NEGOCIO)),
                 contarSi(cb, entregado),
-                cb.coalesce(cb.sum(cb.<BigDecimal>selectCase().when(entregado, pedido.get("total"))
-                        .otherwise(BigDecimal.ZERO)), BigDecimal.ZERO),
-                contarSi(cb, estado.in(EstadoPedido.CANCELADO, EstadoPedido.RECHAZADO)));
+                sumarSi(cb, entregado, pedido.get("total")),
+                contarSi(cb, estado.in(EstadoPedido.CANCELADO, EstadoPedido.RECHAZADO)),
+                sumarSi(cb, cb.and(entregado, cb.equal(pedido.get("metodoPago"), MetodoPago.EFECTIVO)), pedido.get("total")),
+                sumarSi(cb, cb.and(entregado, cb.equal(pedido.get("metodoPago"), MetodoPago.TARJETA)), pedido.get("total")));
         var condicion = filtro.toPredicate(pedido, consulta, cb);
         if (condicion != null) {
             consulta.where(condicion);
         }
         Tuple fila = em.createQuery(consulta).getSingleResult();
         long entregados = numero(fila.get(3));
-        BigDecimal facturado = fila.get(4, BigDecimal.class).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal facturado = importe(fila, 4);
         return new ResumenHistorico(numero(fila.get(0)), numero(fila.get(1)), numero(fila.get(2)), entregados,
-                facturado,
+                facturado, importe(fila, 6), importe(fila, 7),
                 entregados == 0 ? null : facturado.divide(BigDecimal.valueOf(entregados), 2, RoundingMode.HALF_UP),
                 numero(fila.get(5)));
+    }
+
+    /** coalesce(sum(case when condicion then importe else 0 end), 0) */
+    private static jakarta.persistence.criteria.Expression<BigDecimal> sumarSi(
+            CriteriaBuilder cb, Predicate condicion, jakarta.persistence.criteria.Expression<BigDecimal> importe) {
+        return cb.coalesce(cb.sum(cb.<BigDecimal>selectCase().when(condicion, importe).otherwise(BigDecimal.ZERO)),
+                BigDecimal.ZERO);
+    }
+
+    private static BigDecimal importe(Tuple fila, int posicion) {
+        return fila.get(posicion, BigDecimal.class).setScale(2, RoundingMode.HALF_UP);
     }
 
     /** sum(case when condicion then 1 else 0 end) */

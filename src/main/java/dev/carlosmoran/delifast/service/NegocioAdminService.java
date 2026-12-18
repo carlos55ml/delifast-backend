@@ -11,7 +11,6 @@ import dev.carlosmoran.delifast.dto.admin.DatosNegocioRequest;
 import dev.carlosmoran.delifast.dto.admin.NegocioAdminResponse;
 import dev.carlosmoran.delifast.exception.ConflictoException;
 import dev.carlosmoran.delifast.exception.RecursoNoEncontradoException;
-import dev.carlosmoran.delifast.exception.ReglaNegocioException;
 import dev.carlosmoran.delifast.repository.GestorNegocioRepository;
 import dev.carlosmoran.delifast.repository.LocalidadRepository;
 import dev.carlosmoran.delifast.repository.NegocioRepository;
@@ -80,7 +79,7 @@ public class NegocioAdminService {
             throw new ConflictoException("Ya existe una cuenta con ese email");
         }
         Long negocioId = tx.execute(estado -> {
-            Negocio negocio = new Negocio(localidad(datos.localidadId()), datos.nombre().trim(),
+            Negocio negocio = new Negocio(localidad(datos.localidad(), datos.provincia()), datos.nombre().trim(),
                     datos.telefono().trim(), datos.direccion().trim());
             return negocios.save(negocio).getId();
         });
@@ -101,7 +100,7 @@ public class NegocioAdminService {
     public NegocioAdminResponse editar(Long id, DatosNegocioRequest datos) {
         Negocio negocio = buscar(id);
         negocio.setNombre(datos.nombre().trim());
-        negocio.setLocalidad(localidad(datos.localidadId()));
+        negocio.setLocalidad(localidad(datos.localidad(), datos.provincia()));
         negocio.setDireccion(datos.direccion().trim());
         negocio.setTelefono(datos.telefono().trim());
         return aRespuestas(List.of(negocio)).getFirst();
@@ -129,9 +128,20 @@ public class NegocioAdminService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el negocio " + id));
     }
 
-    private Localidad localidad(Long id) {
-        return localidades.findById(id)
-                .orElseThrow(() -> new ReglaNegocioException("La localidad " + id + " no existe"));
+    /**
+     * Busca la localidad por nombre y provincia (sin distinguir mayúsculas) y, si aún no está,
+     * la crea: así el administrador puede dar de alta negocios en localidades nuevas.
+     */
+    private Localidad localidad(String nombre, String provincia) {
+        String n = espacios(nombre);
+        String p = espacios(provincia);
+        return localidades.findFirstByNombreIgnoreCaseAndProvinciaIgnoreCase(n, p)
+                .orElseGet(() -> localidades.save(new Localidad(n, p)));
+    }
+
+    /** "  San   Juan " → "San Juan". */
+    private static String espacios(String texto) {
+        return texto.trim().replaceAll("\\s+", " ");
     }
 
     private List<NegocioAdminResponse> aRespuestas(List<Negocio> lista) {
