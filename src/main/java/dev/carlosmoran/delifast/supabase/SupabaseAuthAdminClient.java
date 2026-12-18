@@ -50,10 +50,8 @@ public class SupabaseAuthAdminClient implements SupabaseAuthAdmin {
                             String urlInvitacion) {
         this.urlInvitacion = urlInvitacion;
         this.configurado = serviceRoleKey != null && !serviceRoleKey.isBlank();
-        this.http = builder
+        this.http = CabecerasSupabase.conClaveDeServidor(builder, serviceRoleKey)
                 .baseUrl(supabaseUrl + "/auth/v1")
-                .defaultHeader("apikey", serviceRoleKey)
-                .defaultHeader("Authorization", "Bearer " + serviceRoleKey)
                 .build();
     }
 

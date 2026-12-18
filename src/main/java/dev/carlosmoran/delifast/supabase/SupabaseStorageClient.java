@@ -27,10 +27,8 @@ public class SupabaseStorageClient implements AlmacenImagenes {
     SupabaseStorageClient(RestClient.Builder builder, String supabaseUrl, String serviceRoleKey) {
         this.configurado = serviceRoleKey != null && !serviceRoleKey.isBlank();
         this.prefijoPublico = supabaseUrl + "/storage/v1/object/public/";
-        this.http = builder
+        this.http = CabecerasSupabase.conClaveDeServidor(builder, serviceRoleKey)
                 .baseUrl(supabaseUrl + "/storage/v1")
-                .defaultHeader("apikey", serviceRoleKey)
-                .defaultHeader("Authorization", "Bearer " + serviceRoleKey)
                 .build();
     }
 

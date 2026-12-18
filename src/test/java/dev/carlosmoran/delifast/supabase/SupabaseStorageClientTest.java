@@ -2,6 +2,7 @@ package dev.carlosmoran.delifast.supabase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -44,6 +45,20 @@ class SupabaseStorageClientTest {
         cliente.borrar(URL + "/storage/v1/object/public/logos/7/a.png");
         cliente.borrar("https://otro.sitio/logo.png");
         cliente.borrar(null);
+        servidor.verify();
+    }
+
+    @Test
+    void conLaClaveSecretaNuevaSoloEnviaApikey() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer servidor = MockRestServiceServer.bindTo(builder).build();
+        SupabaseStorageClient cliente = new SupabaseStorageClient(builder, URL, "sb_secret_abc");
+        servidor.expect(requestTo(URL + "/storage/v1/object/productos/7/a.png"))
+                .andExpect(header("apikey", "sb_secret_abc"))
+                .andExpect(headerDoesNotExist("Authorization"))
+                .andRespond(withSuccess());
+
+        cliente.subir("productos", "7/a.png", new byte[] {1}, "image/png");
         servidor.verify();
     }
 }
